@@ -531,7 +531,15 @@ function createMainWindow() {
     return win;
 }
 
-const runVencordMain = once(() => require(VENCORD_DIR));
+// ponytail: once() never retries — rethrowing would leave createWindows stuck
+// on the splash forever. A bad/broken custom build must degrade, not brick.
+const runVencordMain = once(() => {
+    try {
+        require(VENCORD_DIR);
+    } catch (e) {
+        console.error("[Tesktop] Failed to load Testcord client:", e);
+    }
+});
 
 export function discordOrigin() {
     const branch = Settings.store.discordBranch;
@@ -580,20 +588,23 @@ export async function createWindows() {
     runVencordMain();
 
     // Force update Testcord to newest version in background on every launch (user request)
-    // Don't block window creation — download latest equibop/tesktop.asar async
-    import("./utils/vencordLoader")
-        .then(m =>
-            m
-                .downloadVencordAsar()
-                .then(() => console.log("[Tesktop] Force-updated Testcord to latest"))
-                .catch(e =>
-                    console.warn(
-                        "[Tesktop] Background Testcord update failed (will retry next launch):",
-                        (e as Error).message
+    // Don't block window creation — download latest equibop/tesktop.asar async.
+    // Skipped when a custom Testcord directory is set: it belongs to the user.
+    if (!State.store.testcordDir) {
+        import("./utils/vencordLoader")
+            .then(m =>
+                m
+                    .downloadVencordAsar()
+                    .then(() => console.log("[Tesktop] Force-updated Testcord to latest"))
+                    .catch(e =>
+                        console.warn(
+                            "[Tesktop] Background Testcord update failed (will retry next launch):",
+                            (e as Error).message
+                        )
                     )
-                )
-        )
-        .catch(() => {});
+            )
+            .catch(() => {});
+    }
 
     addSplashLog();
     mainWin = createMainWindow();

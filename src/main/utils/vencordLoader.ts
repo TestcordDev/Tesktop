@@ -5,11 +5,12 @@
  */
 
 import { existsSync } from "fs";
-import { join } from "path";
 
 import { USER_AGENT } from "../constants";
+import { State } from "../settings";
 import { VENCORD_DIR } from "../vencordDir";
 import { downloadFile, fetchie } from "./http";
+import { resolveVencordDir } from "./resolveVencordDir";
 
 const API_BASE = "https://api.github.com";
 
@@ -59,10 +60,21 @@ export async function downloadVencordAsar() {
 }
 
 export function isValidVencordInstall(dir: string) {
-    return existsSync(join(dir, "testktop/main.js"));
+    return resolveVencordDir(dir) !== null;
 }
 
 export async function ensureVencordFiles() {
+    // Never write downloaded asars into a user-picked directory — if it holds no
+    // valid client build, run without mods rather than clobbering their repo.
+    if (State.store.testcordDir) {
+        if (!existsSync(VENCORD_DIR)) {
+            console.error(
+                `[Tesktop] Custom Testcord directory "${State.store.testcordDir}" has no valid Testcord build (no dist/desktop, equibop or testktop layout). Starting without mods.`
+            );
+        }
+        return;
+    }
+
     if (existsSync(VENCORD_DIR)) return;
 
     try {
