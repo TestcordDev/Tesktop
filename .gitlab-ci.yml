@@ -33,25 +33,24 @@ build:
   script:
     - bun run build
     - bun run build --dev
-  artifacts:
-    name: "tesktop-build-${CI_COMMIT_SHORT_SHA}"
-    paths:
-      - dist/js
-    expire_in: 7 days
 
 release_linux:
   stage: release
   rules:
     - if: $CI_COMMIT_TAG =~ /^v/
+  variables:
+    RELEASE_SOURCE_DIR: dist/release
+    RELEASE_BRANCH_PREFIX: "tesktop-"
+  before_script:
+    - apt-get update && apt-get install -y --no-install-recommends libglib2.0-dev python3 git
+    - bun install --frozen-lockfile
   script:
     - bun run build
     - bun x electron-builder --linux --publish never
-  artifacts:
-    name: "tesktop-${CI_COMMIT_TAG}-linux"
-    paths:
-      - dist/*.AppImage
-      - dist/*.deb
-      - dist/*.rpm
-      - dist/*.tar.gz
-      - dist/latest-linux.yml
-    expire_in: 90 days
+    - |
+      set -eu
+      mkdir -p dist/release
+      for f in dist/*.AppImage dist/*.deb dist/*.rpm dist/*.tar.gz dist/latest-linux.yml; do
+        [ -e "$f" ] && cp "$f" dist/release/
+      done
+      python3 scripts/gitlab_release.py
