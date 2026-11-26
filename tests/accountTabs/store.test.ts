@@ -9,9 +9,12 @@
 import { describe, expect, test } from "bun:test";
 import { copyFileSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { dirname, join, resolve } from "node:path";
+import { fileURLToPath } from "node:url";
 
-const SCENARIO = new URL("./store.scenario.ts", import.meta.url).pathname;
+const HERE = dirname(fileURLToPath(import.meta.url));
+const REPO_ROOT = resolve(HERE, "../..");
+const SCENARIO = join(HERE, "store.scenario.ts");
 const STATE_FILE = "accountTabs.json";
 
 async function run(scenario: string, opts: { seed?: (dir: string) => void; seedFrom?: string; noKeychain?: boolean } = {}) {
@@ -22,8 +25,8 @@ async function run(scenario: string, opts: { seed?: (dir: string) => void; seedF
 
     const resultPath = join(dir, "result.json");
 
-    const proc = Bun.spawn(["bun", "test", SCENARIO], {
-        cwd: "/home/x2b/Documents/Testktop",
+    const proc = Bun.spawn([process.execPath, "test", SCENARIO], {
+        cwd: REPO_ROOT,
         env: {
             ...process.env,
             SCENARIO: scenario,

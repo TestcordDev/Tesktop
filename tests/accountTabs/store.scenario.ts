@@ -13,8 +13,10 @@
  */
 import { expect, mock, test } from "bun:test";
 import { mkdirSync, writeFileSync } from "node:fs";
+import { dirname, resolve } from "node:path";
+import { fileURLToPath } from "node:url";
 
-const ROOT = "/home/x2b/Documents/Testktop/src";
+const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "../../src");
 
 // Defined by the main process bundle at build time.
 (globalThis as any).IS_DEV = false;
