@@ -5,6 +5,7 @@
  */
 
 import { randomUUID } from "crypto";
+
 import { ipcMain } from "electron";
 import { IpcEvents } from "shared/IpcEvents";
 
@@ -42,11 +43,11 @@ export interface IpcResponse {
 export function sendRendererCommand<T = unknown>(
     message: string,
     data?: unknown,
-    timeoutMs = DEFAULT_TIMEOUT_MS
+    timeoutMs = DEFAULT_TIMEOUT_MS,
+    target = activeAppWebContents() ?? mainWin?.webContents
 ): Promise<T> {
-    if (!mainWin || mainWin.isDestroyed()) {
-        console.warn("Main window is destroyed or not available, cannot send IPC command:", message);
-        return Promise.reject(new Error("Main window is destroyed"));
+    if (!target || target.isDestroyed()) {
+        return Promise.reject(new Error("Renderer is destroyed or unavailable"));
     }
 
     const nonce = randomUUID();
@@ -64,9 +65,7 @@ export function sendRendererCommand<T = unknown>(
         });
     });
 
-    // In parallel mode the window's own page is the tab bar shell, so commands have
-    // to go to whichever account view the user is actually looking at.
-    const target = activeAppWebContents() ?? mainWin.webContents;
+    // Default to the active account, unless a caller owns a specific renderer.
     target.send(IpcEvents.IPC_COMMAND, { nonce, message, data });
 
     return promise;

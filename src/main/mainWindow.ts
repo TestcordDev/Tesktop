@@ -10,8 +10,10 @@ import {
     app,
     BrowserWindow,
     type BrowserWindowConstructorOptions,
+    dialog,
     Menu,
     type MenuItemConstructorOptions,
+    type MessageBoxOptions,
     nativeTheme,
     type Rectangle,
     screen,
@@ -19,6 +21,7 @@ import {
 } from "electron";
 import { IpcCommands, IpcEvents } from "shared/IpcEvents";
 import { STATIC_DIR } from "shared/paths";
+import { debounce } from "shared/utils/debounce";
 import { isTruthy } from "shared/utils/guards";
 import { once } from "shared/utils/once";
 import type { SettingsStore } from "shared/utils/SettingsStore";
@@ -26,19 +29,21 @@ import type { SettingsStore } from "shared/utils/SettingsStore";
 import { createAboutWindow } from "./about";
 import { accountShellPreloadPath } from "./accountTabs/shell";
 import { destroyAppBadge } from "./appBadge";
-import { cleanupArRPC, initArRPC, setupArRPC } from "./arrpc";
 import { CommandLine } from "./cli";
 import { BrowserUserAgent, DEFAULT_HEIGHT, DEFAULT_WIDTH, isLinux, MIN_HEIGHT, MIN_WIDTH } from "./constants";
 import { AppEvents } from "./events";
 import { spoofGnu } from "./gnuSpoofing";
 import { sendRendererCommand } from "./ipcCommands";
-import { initKeybinds } from "./keybinds";
+import { initKeybindFifo } from "./keybindFifo";
 import { Settings, State, VencordSettings } from "./settings";
-import { addSplashLog, createSplashWindow, updateSplashMessage } from "./splash";
+import { addSplashLog, createSplashWindow, getSplashWindow, updateSplashMessage } from "./splash";
 import { darwinURL } from "./startup";
 import { destroyTray, initTray } from "./tray";
 import { clearData } from "./utils/clearData";
-import { makeLinksOpenExternally } from "./utils/makeLinksOpenExternally";
+import { isDiscordUrl } from "./utils/isDiscordUrl";
+import { handleExternalUrl, makeLinksOpenExternally } from "./utils/makeLinksOpenExternally";
+import { relaunch } from "./utils/relaunch";
+import { showWindow } from "./utils/showWindow";
 import { applyDeckKeyboardFix, askToApplySteamLayout, isDeckGameMode } from "./utils/steamOS";
 import { downloadVencordAsar, ensureVencordFiles } from "./utils/vencordLoader";
 import { VENCORD_DIR } from "./vencordDir";
@@ -51,7 +56,6 @@ app.on("before-quit", async () => {
     isQuitting = true;
     destroyTray();
     destroyAppBadge();
-    await cleanupArRPC();
 });
 
 export let mainWin: BrowserWindow;
@@ -91,11 +95,12 @@ function initMenuBar(win: BrowserWindow) {
         },
         {
             label: "Force Update Testcord",
+            enabled: !State.store.testcordDir,
             async click() {
+                if (State.store.testcordDir) return;
                 await downloadVencordAsar();
                 destroyTray();
-                app.relaunch();
-                app.quit();
+                relaunch();
             },
             toolTip: "Tesktop will automatically restart after this operation"
         },
@@ -111,8 +116,7 @@ function initMenuBar(win: BrowserWindow) {
             accelerator: "CmdOrCtrl+Shift+R",
             click() {
                 destroyTray();
-                app.relaunch();
-                app.quit();
+                relaunch();
             }
         },
         ...(!isDarwin
@@ -217,11 +221,12 @@ function initWindowBoundsListeners(win: BrowserWindow) {
     win.on("unmaximize", saveState);
     win.on("restore", saveState);
 
-    const saveBounds = () => {
-        if (win.isMaximized()) return;
+    // move and resize fire continuously while dragging
+    const saveBounds = debounce(() => {
+        if (win.isDestroyed() || win.isMaximized()) return;
 
         State.store.windowBounds = win.getBounds();
-    };
+    });
 
     win.on("resize", saveBounds);
     win.on("move", saveBounds);
@@ -310,6 +315,18 @@ function initStaticTitle(win: BrowserWindow) {
             win.off("page-title-updated", listener);
         }
     });
+}
+
+function initNavigationGuard(win: BrowserWindow) {
+    const onNavigate = (e: Electron.Event<{ url: string; isMainFrame: boolean }>) => {
+        if (!e.isMainFrame || isDiscordUrl(e.url)) return;
+
+        e.preventDefault();
+        handleExternalUrl(e.url);
+    };
+
+    win.webContents.on("will-navigate", onNavigate);
+    win.webContents.on("will-redirect", onNavigate);
 }
 
 function getWindowBoundsOptions(): BrowserWindowConstructorOptions {
@@ -424,11 +441,13 @@ function buildBrowserWindowOptions(): BrowserWindowConstructorOptions {
     }
 
     if (process.platform === "darwin") {
-        options.titleBarStyle = "hidden";
-        options.trafficLightPosition = { x: 10, y: 10 };
+        if (!nativeTitleBar) {
+            options.titleBarStyle = "hidden";
+            options.trafficLightPosition = { x: 10, y: 10 };
+        }
 
         if (transparent) {
-            options.titleBarStyle = "hiddenInset";
+            if (!nativeTitleBar) options.titleBarStyle = "hiddenInset";
             options.vibrancy = macosVibrancyStyle || "sidebar";
             options.visualEffectState = "active";
             options.backgroundColor = "#00000000";
@@ -449,8 +468,6 @@ function createMainWindow() {
     win.setMenuBarVisibility(false);
 
     addSplashLog();
-
-    if (process.platform === "darwin" && !Settings.store.nativeTitleBar) win.setWindowButtonVisibility(false);
 
     // GoofCord-inspired spoofing: chrome spoof + windows spoof (privacy)
     // Keep legacy gnuSpoof for compat but prefer new chromeSpoofer when enabled
@@ -484,6 +501,7 @@ function createMainWindow() {
 
     initMenuBar(win);
     makeLinksOpenExternally(win);
+    initNavigationGuard(win);
     initSettingsListeners(win);
     initSpellCheck(win);
     initDevtoolsListeners(win);
@@ -514,6 +532,7 @@ function createMainWindow() {
         // handled in setWindowOpenHandler override below, but ensure default
     }
 
+    win.webContents.session.setUserAgent(BrowserUserAgent);
     win.webContents.setUserAgent(BrowserUserAgent);
     addSplashLog();
     win.webContents.setWebRTCIPHandlingPolicy(
@@ -547,10 +566,19 @@ export function discordOrigin() {
     return `https://${subdomain}discord.com`;
 }
 
+// discord://-/channels/@me -> /channels/@me
+function getDeepLinkPath(uri: string | undefined) {
+    if (!uri || !URL.canParse(uri)) return;
+
+    return new URL(uri).pathname;
+}
+
 export function loadUrl(uri: string | undefined) {
+    const path = getDeepLinkPath(uri)?.slice(1) || "channels/@me";
+
     // we do not rely on 'did-finish-load' because it fires even if loadURL fails which triggers early destruction of the splash
     mainWin
-        .loadURL(`${discordOrigin()}/${uri ? new URL(uri).pathname.slice(1) || "app" : "app"}`)
+        .loadURL(`${discordOrigin()}/${path}`)
         .then(() => AppEvents.emit("appLoaded"))
         .catch(error => retryUrl(error.url, error.code));
 }
@@ -564,11 +592,60 @@ function useAccountShell(): boolean {
     return Settings.store.accountTabs === true && Settings.store.accountTabsMode === "parallel";
 }
 
+// Navigates within Discord instead of reloading, used for links opened while we're already running
+export function openDeepLink(uri: string) {
+    const path = getDeepLinkPath(uri);
+    if (!path) return;
+
+    sendRendererCommand(IpcCommands.NAVIGATE, path).catch(err => console.error("Failed to open deep link", uri, err));
+}
+
 const retryDelay = 1000;
 function retryUrl(url: string, description: string) {
     console.log(`retrying in ${retryDelay}ms`);
     updateSplashMessage(`Failed to load Discord: ${description}`);
     setTimeout(() => loadUrl(url), retryDelay);
+}
+
+export async function showStartupError(error: unknown) {
+    console.error("Failed to start Tesktop:", error);
+
+    const splash = getSplashWindow();
+    const hasMainWindow = mainWin && !mainWin.isDestroyed();
+    let parent = splash;
+    if (hasMainWindow) {
+        splash?.hide();
+        parent = mainWin;
+    }
+
+    const canRepair = !State.store.testcordDir;
+    const buttons = [...(canRepair ? ["Repair"] : []), "Quit", ...(hasMainWindow ? ["Dismiss"] : [])];
+
+    const options: MessageBoxOptions = {
+        type: "error",
+        message: "Tesktop failed to start",
+        detail: canRepair
+            ? `${error}\n\nRepair will re-download Testcord and restart Tesktop.`
+            : `${error}\n\nYou are using a custom Testcord directory, make sure it contains a valid build.`,
+        buttons,
+        defaultId: 0,
+        cancelId: buttons.length - 1
+    };
+
+    if (parent) {
+        showWindow(parent);
+    }
+    const { response } = await (parent ? dialog.showMessageBox(parent, options) : dialog.showMessageBox(options));
+    const choice = buttons[response];
+
+    if (choice === "Quit") {
+        return app.exit(1);
+    }
+
+    if (choice === "Repair") {
+        updateSplashMessage("Repairing Testcord...");
+        downloadVencordAsar().then(relaunch, showStartupError);
+    }
 }
 
 export async function createWindows() {
@@ -583,49 +660,37 @@ export async function createWindows() {
         addSplashLog();
     }
 
-    addSplashLog();
-    await ensureVencordFiles();
-    runVencordMain();
+    try {
+        addSplashLog();
+        await ensureVencordFiles();
+        runVencordMain();
 
-    // Force update Testcord to newest version in background on every launch (user request)
-    // Don't block window creation — download latest equibop/tesktop.asar async.
-    // Skipped when a custom Testcord directory is set: it belongs to the user.
-    if (!State.store.testcordDir) {
-        import("./utils/vencordLoader")
-            .then(m =>
-                m
-                    .downloadVencordAsar()
-                    .then(() => console.log("[Tesktop] Force-updated Testcord to latest"))
-                    .catch(e =>
-                        console.warn(
-                            "[Tesktop] Background Testcord update failed (will retry next launch):",
-                            (e as Error).message
+        // Force update Testcord to newest version in background on every launch (user request)
+        // Don't block window creation — download latest equibop/tesktop.asar async.
+        // Skipped when a custom Testcord directory is set: it belongs to the user.
+        if (!State.store.testcordDir) {
+            import("./utils/vencordLoader")
+                .then(m =>
+                    m
+                        .downloadVencordAsar()
+                        .then(() => console.log("[Tesktop] Force-updated Testcord to latest"))
+                        .catch(e =>
+                            console.warn(
+                                "[Tesktop] Background Testcord update failed (will retry next launch):",
+                                (e as Error).message
+                            )
                         )
-                    )
-            )
-            .catch(() => {});
+                )
+                .catch(() => {});
+        }
+
+        addSplashLog();
+        mainWin = createMainWindow();
+    } catch (err) {
+        return showStartupError(err);
     }
 
-    addSplashLog();
-    mainWin = createMainWindow();
-
-    if (useAccountShell()) {
-        const { initParallelMode, syncParallelViews } = await import("./accountTabs/parallel");
-        const { loadAccountShellUrl } = await import("./accountTabs/shell");
-
-        initParallelMode(mainWin);
-        await loadAccountShellUrl(mainWin);
-        syncParallelViews();
-
-        const { cleanUpOrphanedAccountSessions } = await import("./accountTabs");
-        cleanUpOrphanedAccountSessions();
-
-        // Discord's navigation guard is meaningless against our own shell URL.
-        mainWin.webContents.removeAllListeners("did-navigate");
-        mainWin.webContents.removeAllListeners("render-process-gone");
-    }
-
-    AppEvents.on("appLoaded", () => {
+    AppEvents.once("appLoaded", () => {
         splash?.destroy();
 
         if (!startMinimized) {
@@ -645,18 +710,32 @@ export async function createWindows() {
         });
     });
 
-    mainWin.webContents.on("did-navigate", (_, url: string, responseCode: number) => {
-        updateSplashMessage(""); // clear the splash message
+    if (useAccountShell()) {
+        try {
+            const { initParallelMode, syncParallelViews } = await import("./accountTabs/parallel");
+            const { loadAccountShellUrl } = await import("./accountTabs/shell");
 
-        // check url to ensure app doesn't loop
-        if (responseCode >= 300 && new URL(url).pathname !== `/app`) {
-            loadUrl(undefined);
-            console.warn(`'did-navigate': Caught bad page response: ${responseCode}, redirecting to main app`);
+            initParallelMode(mainWin);
+            await loadAccountShellUrl(mainWin);
+            syncParallelViews();
+
+            const { cleanUpOrphanedAccountSessions } = await import("./accountTabs");
+            cleanUpOrphanedAccountSessions();
+        } catch (err) {
+            return showStartupError(err);
         }
-    });
+    } else {
+        mainWin.webContents.on("did-navigate", (_, url: string, responseCode: number) => {
+            updateSplashMessage(""); // clear the splash message
+
+            // check url to ensure app doesn't loop
+            if (responseCode >= 300 && new URL(url).pathname !== `/channels/@me`) {
+                loadUrl(undefined);
+                console.warn(`'did-navigate': Caught bad page response: ${responseCode}, redirecting to /channels/@me`);
+            }
+        });
+    }
 
     mainWin.webContents.on("render-process-gone", (event, details) => console.log(details));
-    setupArRPC();
-    initArRPC();
-    if (isLinux) initKeybinds();
+    if (isLinux) initKeybindFifo();
 }

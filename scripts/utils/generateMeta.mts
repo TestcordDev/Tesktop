@@ -6,6 +6,7 @@
 
 import { promises as fs } from "node:fs";
 import { mkdir } from "node:fs/promises";
+
 import { DOMParser, XMLSerializer } from "@xmldom/xmldom";
 import xmlFormat from "xml-formatter";
 
@@ -60,21 +61,32 @@ if (!metaInfo) {
 const parser = new DOMParser().parseFromString(metaInfo, "text/xml");
 const releaseList = parser.getElementsByTagName("releases")[0];
 
-for (let i = 0; i < releaseList.childNodes.length; i++) {
-    const release = releaseList.childNodes[i] as Element;
-    if (release.nodeType === 1 && release.getAttribute("version") === latestReleaseInformation.name) {
-        console.log("Latest release already added, nothing to be done");
-        process.exit(0);
+const existingReleases = Array.from(releaseList.getElementsByTagName("release"));
+if (existingReleases.some(release => release.getAttribute("version") === latestReleaseInformation.name)) {
+    console.log("Latest release already added, nothing to be done");
+    process.exit(0);
+}
+
+// We generate this on drafts, where the release URL is untagged-something. Thus we need to manually build the URL.
+// This code fixes past releases that have untagged URLs
+const tagUrl = "https://github.com/x2b1/TestCord/releases/tag/";
+for (const release of existingReleases) {
+    const url = release.getElementsByTagName("url")[0];
+    if (url?.textContent?.startsWith(tagUrl + "untagged-")) {
+        url.textContent = tagUrl + "v" + release.getAttribute("version");
     }
 }
 
 const release = parser.createElement("release");
 release.setAttribute("version", latestReleaseInformation.name);
-release.setAttribute("date", latestReleaseInformation.published_at.split("T")[0]);
+const date =
+    latestReleaseInformation.published_at || latestReleaseInformation.updated_at || latestReleaseInformation.created_at;
+release.setAttribute("date", date.split("T")[0]);
 release.setAttribute("type", "stable");
 
 const releaseUrl = parser.createElement("url");
-releaseUrl.textContent = latestReleaseInformation.html_url;
+releaseUrl.textContent = tagUrl + encodeURIComponent(latestReleaseInformation.tag_name);
+
 release.appendChild(releaseUrl);
 
 const description = parser.createElement("description");

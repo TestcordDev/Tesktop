@@ -17,7 +17,10 @@ const REPO_ROOT = resolve(HERE, "../..");
 const SCENARIO = join(HERE, "store.scenario.ts");
 const STATE_FILE = "accountTabs.json";
 
-async function run(scenario: string, opts: { seed?: (dir: string) => void; seedFrom?: string; noKeychain?: boolean } = {}) {
+async function run(
+    scenario: string,
+    opts: { seed?: (dir: string) => void; seedFrom?: string; noKeychain?: boolean } = {}
+) {
     const dir = mkdtempSync(join(tmpdir(), "acc-tabs-"));
 
     if (opts.seed) opts.seed(dir);
@@ -229,7 +232,11 @@ describe("corrupt or hostile state files", () => {
             seed: d =>
                 writeFileSync(
                     join(d, STATE_FILE),
-                    JSON.stringify({ version: 1, activeId: "ghost", tabs: [{ id: "real", userId: "1", username: "u" }] })
+                    JSON.stringify({
+                        version: 1,
+                        activeId: "ghost",
+                        tabs: [{ id: "real", userId: "1", username: "u" }]
+                    })
                 )
         });
         expect(result.activeId).toBeNull();

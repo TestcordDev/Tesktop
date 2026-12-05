@@ -4,16 +4,20 @@
  * SPDX-License-Identifier: GPL-3.0-or-later
  */
 
+import { join } from "path";
+
 import { app, BrowserWindow, ipcMain } from "electron";
 import { autoUpdater, UpdateInfo } from "electron-updater";
-import { join } from "path";
 import { IpcEvents, UpdaterIpcEvents } from "shared/IpcEvents";
 import { STATIC_DIR } from "shared/paths";
 import { Millis } from "shared/utils/millis";
 
+import { PORTABLE } from "./portable";
 import { State } from "./settings";
+import { TESKTOP_UPDATE_URL } from "./utils/gitlabRelease";
 import { handle } from "./utils/ipcWrappers";
 import { makeLinksOpenExternally } from "./utils/makeLinksOpenExternally";
+import { showWindow } from "./utils/showWindow";
 import { loadView } from "./vesktopStatic";
 
 let updaterWindow: BrowserWindow | null = null;
@@ -34,8 +38,15 @@ autoUpdater.on("error", err => updaterWindow?.webContents.send(UpdaterIpcEvents.
 autoUpdater.autoDownload = false;
 autoUpdater.autoInstallOnAppQuit = false;
 autoUpdater.fullChangelog = true;
+autoUpdater.setFeedURL({ provider: "generic", url: TESKTOP_UPDATE_URL });
 
-const isOutdated = autoUpdater.checkForUpdates().then(res => Boolean(res?.isUpdateAvailable));
+const isOutdated = autoUpdater
+    .checkForUpdates()
+    .then(res => Boolean(res?.isUpdateAvailable))
+    .catch(error => {
+        console.warn("[Tesktop] Update check failed:", error.message);
+        return false;
+    });
 
 handle(IpcEvents.UPDATER_IS_OUTDATED, () => isOutdated);
 handle(IpcEvents.UPDATER_OPEN, async () => {
@@ -44,6 +55,11 @@ handle(IpcEvents.UPDATER_OPEN, async () => {
 });
 
 function openUpdater(update: UpdateInfo) {
+    if (updaterWindow) {
+        showWindow(updaterWindow);
+        return;
+    }
+
     updaterWindow = new BrowserWindow({
         title: "Tesktop Updater",
         autoHideMenuBar: true,
@@ -60,7 +76,7 @@ function openUpdater(update: UpdateInfo) {
     });
     makeLinksOpenExternally(updaterWindow);
 
-    handle(UpdaterIpcEvents.GET_DATA, () => ({ update, version: app.getVersion() }));
+    handle(UpdaterIpcEvents.GET_DATA, () => ({ update, version: app.getVersion(), portable: PORTABLE }));
     handle(UpdaterIpcEvents.INSTALL, async () => {
         await autoUpdater.downloadUpdate();
     });

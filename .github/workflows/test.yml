@@ -1,29 +1,33 @@
 name: Test
 on:
-  push:
-    branches:
-      - main
-  pull_request:
-    branches:
-      - main
+    push:
+        branches:
+            - main
+    pull_request:
+        branches:
+            - main
+
+permissions:
+    contents: read
+
 jobs:
-  test:
-    runs-on: ubuntu-latest
+    test:
+        runs-on: ubuntu-latest
 
-    steps:
-      - uses: actions/checkout@v4
-      - uses: oven-sh/setup-bun@v2
+        steps:
+            - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+            - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
 
-      - name: Install system dependencies
-        run: sudo apt-get update && sudo apt-get install -y libglib2.0-dev
+            - name: Install system dependencies
+              run: sudo apt-get update && sudo apt-get install -y libglib2.0-dev
 
-      - name: Install dependencies
-        run: bun install
+            - name: Install dependencies
+              run: bun install
 
-      - name: Run tests
-        run: bun run test
+            - name: Run tests
+              run: bun run test
 
-      - name: Test if it compiles
-        run: |
-          bun run build
-          bun run build --dev
+            - name: Test if it compiles
+              run: |
+                  bun run build
+                  bun run build --dev

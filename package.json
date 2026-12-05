@@ -1,73 +1,62 @@
 {
     "name": "testktop",
     "desktopName": "Tesktop",
-    "version": "3.3.1",
+    "version": "3.3.6",
     "private": true,
     "description": "Testktop is a custom Discord desktop app",
     "keywords": [],
-    "homepage": "https://github.com/x2b1/TestCord",
+    "homepage": "https://git.testcord.dev/testcord-devs/tesktop",
     "license": "GPL-3.0-or-later",
     "author": "Testcord <x2b0@proton.me>",
     "main": "dist/js/main.js",
+    "workspaces": [
+        "packages/discord-rpc"
+    ],
     "scripts": {
         "build": "bun run scripts/build/build.mts",
         "build:dev": "bun run build --dev",
         "buildLibVesktop": "bun install --cwd packages/libvesktop && bun run --cwd packages/libvesktop build",
-        "compileArrpc": "bun run scripts/build/compileArrpc.mts",
         "package": "bun run build && electron-builder",
         "package:dir": "bun run build && electron-builder --dir",
-        "lint": "eslint",
-        "lint:fix": "bun lint --fix",
-        "start": "bun run build && electron .",
-        "start:dev": "bun run build:dev && electron .",
+        "lint": "oxlint src scripts packages/discord-rpc tests",
+        "lint:fix": "bun run lint --fix",
+        "fmt": "oxfmt",
+        "fmt:check": "oxfmt --check",
+        "start": "bun run build && electron --enable-source-maps .",
+        "start:dev": "bun run build:dev && electron --enable-source-maps .",
         "start:watch": "bun run build:dev && bun run scripts/startWatch.mts",
-        "test": "bun lint && bun testTypes && bun run test:unit",
+        "test": "bun run lint && bun run fmt:check && bun run testTypes && bun run test:unit",
         "testTypes": "tsc --noEmit",
         "test:unit": "bun test ./tests",
         "watch": "bun run build --watch",
-        "generateMeta": "bun run scripts/utils/generateMeta.mts",
-        "updateArrpcDB": "bun ./node_modules/arrpc-bun/scripts/update_db.ts",
-        "postinstall": "bun updateArrpcDB && bun compileArrpc"
+        "generateMeta": "bun run scripts/utils/generateMeta.mts"
     },
     "dependencies": {
-        "@types/ws": "^8.18.1",
-        "@typescript-eslint/eslint-plugin": "^8.70.0",
-        "@typescript-eslint/parser": "^8.70.0",
-        "arrpc-bun": "^1.4.0",
-        "electron-updater": "^6.8.9",
-        "tsutils": "^3.21.0",
-        "ws": "^8.21.3"
+        "electron-updater": "^6.8.11",
+        "uiohook-napi": "^1.5.5"
     },
     "optionalDependencies": {
-        "@vencord/venmic": "^7.2.3"
+        "@vencord/venmic": "^7.2.5"
     },
     "devDependencies": {
-        "@equicord/types": "^1.14.15",
+        "@equicord/types": "1.15.20",
         "@fal-works/esbuild-plugin-global-externals": "^2.1.2",
-        "@stylistic/eslint-plugin": "^5.10.0",
-        "@types/node": "^26.6.1",
-        "@types/react": "19.2.9",
-        "dotenv": "^17.4.2",
-        "electron": "^43.7.1",
-        "electron-builder": "^26.16.1",
+        "@types/node": "^26.6.11",
+        "@types/react": "19.3.3",
+        "discord-rpc": "workspace:*",
+        "electron": "^45.6.1",
+        "electron-builder": "^26.18.0",
         "esbuild": "^0.28.2",
-        "eslint": "^10.10.0",
-        "eslint-import-resolver-alias": "^1.1.2",
-        "eslint-plugin-path-alias": "^2.1.0",
-        "eslint-plugin-prettier": "^5.5.6",
-        "eslint-plugin-react": "^7.37.5",
         "eslint-plugin-simple-header": "^1.2.2",
-        "eslint-plugin-simple-import-sort": "^14.0.0",
-        "eslint-plugin-unused-imports": "^4.4.1",
         "happy-dom": "^20.14.6",
         "libvesktop": "file:packages/libvesktop",
-        "prettier": "^3.9.7",
+        "oxfmt": "^0.81.0",
+        "oxlint": "^1.96.0",
         "source-map-support": "^0.5.21",
-        "tsx": "^4.23.13",
-        "type-fest": "^5.9.0",
+        "tsx": "^4.23.15",
+        "type-fest": "^5.10.0",
         "typescript": "^6.0.3",
-        "typescript-eslint": "^8.70.0",
-        "xml-formatter": "^3.7.0"
+        "xml-formatter": "^3.7.1"
     },
     "engines": {
         "bun": ">=1.3.0"
@@ -81,6 +70,10 @@
             "!node_modules",
             "dist/js",
             "static",
+            "!static/dist/arrpc-*",
+            "!dist/js/arrpcSettingsPreload*",
+            "build/uiohook-LGPL-3.0.txt",
+            "build/uiohook-napi-linux-arm64-source.tar.gz",
             "package.json",
             "LICENSE"
         ],
@@ -92,6 +85,8 @@
         },
         "beforePack": "scripts/build/beforePack.mjs",
         "afterPack": "scripts/build/afterPack.mjs",
+        "afterSign": "scripts/build/afterSign.mjs",
+        "npmRebuild": false,
         "toolsets": {
             "appimage": "1.0.3"
         },
@@ -181,6 +176,7 @@
             ]
         },
         "nsis": {
+            "artifactName": "${productName}-Setup-${version}.${ext}",
             "include": "build/installer.nsh",
             "oneClick": false
         },
@@ -204,11 +200,13 @@
             ]
         },
         "publish": {
-            "provider": "github"
+            "provider": "generic",
+            "url": "https://git.testcord.dev/testcord-devs/tesktop/-/releases/permalink/latest/downloads/"
         },
         "rpm": {
             "fpm": [
-                "--rpm-rpmbuild-define=_build_id_links none"
+                "--rpm-rpmbuild-define=_build_id_links none",
+                "--rpm-rpmbuild-define=_rpmformat 4"
             ]
         },
         "electronFuses": {

@@ -20,6 +20,8 @@ import { IpcEvents } from "shared/IpcEvents";
 import { BrowserUserAgent, DISCORD_HOSTNAMES } from "../constants";
 import { AppEvents } from "../events";
 import { Settings } from "../settings";
+import { isDiscordUrl } from "../utils/isDiscordUrl";
+import { handleExternalUrl } from "../utils/makeLinksOpenExternally";
 import { getAccountTabs, setActiveAccountTab, updateAccountTab } from "./store";
 
 /**
@@ -146,14 +148,17 @@ function setupWebContents(entry: AccountView) {
     webContents.setUserAgent(BrowserUserAgent);
 
     webContents.setWindowOpenHandler(({ url }) => {
-        try {
-            const parsed = new URL(url);
-            // Discord voice / stream popouts stay inside this window's session.
-            if (DISCORD_HOSTNAMES.includes(parsed.hostname)) return { action: "allow" };
-        } catch {}
-
-        return { action: "deny" };
+        // Discord voice / stream popouts stay inside this window's session.
+        return { action: isDiscordUrl(url) ? "allow" : "deny" };
     });
+
+    const onNavigate = (event: Electron.Event<{ url: string; isMainFrame: boolean }>) => {
+        if (!event.isMainFrame || isDiscordUrl(event.url)) return;
+        event.preventDefault();
+        handleExternalUrl(event.url);
+    };
+    webContents.on("will-navigate", onNavigate);
+    webContents.on("will-redirect", onNavigate);
 
     webContents.on("did-navigate", (_e, url) => {
         let hash: string;

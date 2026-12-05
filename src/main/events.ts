@@ -4,8 +4,9 @@
  * SPDX-License-Identifier: GPL-3.0-or-later
  */
 
-import type { Session } from "electron";
 import { EventEmitter } from "events";
+
+import type { Session } from "electron";
 
 import { UserAssetType } from "./userAssets";
 

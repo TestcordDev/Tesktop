@@ -6,27 +6,29 @@
 
 import "./updater";
 import "./ipc";
+import "./rpc";
 import "./userAssets";
 import "./vesktopProtocol";
-
-import { app, BrowserWindow, nativeTheme } from "electron";
 import { rmSync } from "fs";
 import { join } from "path";
 
-import { DATA_DIR, SESSION_DATA_DIR } from "./constants";
+import { app, BrowserWindow, nativeTheme, webContents } from "electron";
+
+import { DATA_DIR, isLinux, SESSION_DATA_DIR } from "./constants";
 import { createFirstLaunchTour } from "./firstLaunch";
-import { createWindows } from "./mainWindow";
+import { initSocket } from "./ipcSocket";
+import { initKeybinds } from "./keybinds";
+import { createWindows, mainWin, openDeepLink } from "./mainWindow";
 import { registerMediaPermissionsHandler } from "./mediaPermissions";
 import { registerScreenShareHandler } from "./screenShare";
 import { Settings, State } from "./settings";
 import { setAsDefaultProtocolClient } from "./utils/setAsDefaultProtocolClient";
+import { showWindow } from "./utils/showWindow";
 import { isDeckGameMode } from "./utils/steamOS";
 
 console.log("Testktop v" + app.getVersion());
 
 process.env.TESTCORD_USER_DATA_DIR = DATA_DIR;
-
-const isLinux = process.platform === "linux";
 
 export let enableHardwareAcceleration = true;
 
@@ -73,7 +75,8 @@ function init() {
         console.warn("[Tesktop] Failed to apply performance flags", e);
     }
 
-    const { disableSmoothScroll, hardwareAcceleration, hardwareVideoAcceleration } = Settings.store;
+    const { disableSmoothScroll, hardwareAcceleration, hardwareVideoAcceleration, hardwareVideoEncoding } =
+        Settings.store;
     const { launchArguments } = State.store;
 
     const enabledFeatures = new Set(app.commandLine.getSwitchValue("enable-features").split(","));
@@ -85,8 +88,11 @@ function init() {
         enableHardwareAcceleration = false;
         app.disableHardwareAcceleration();
     } else {
-        if (hardwareVideoAcceleration) {
+        if (hardwareVideoEncoding) {
             enabledFeatures.add("AcceleratedVideoEncoder");
+        }
+
+        if (hardwareVideoAcceleration) {
             enabledFeatures.add("AcceleratedVideoDecoder");
 
             if (isLinux) {
@@ -184,6 +190,8 @@ function init() {
 
         registerScreenShareHandler();
         registerMediaPermissionsHandler();
+        initKeybinds();
+        initSocket();
 
         bootstrap();
 
@@ -205,7 +213,12 @@ async function bootstrap() {
 
 export let darwinURL: string | undefined;
 app.on("open-url", (_, url) => {
-    darwinURL = url;
+    if (mainWin) {
+        openDeepLink(url);
+        showWindow(mainWin);
+    } else {
+        darwinURL = url;
+    }
 });
 
 app.on("window-all-closed", () => {
@@ -216,7 +229,7 @@ app.on("web-contents-created", (_event, contents) => {
     contents.setWebRTCIPHandlingPolicy(Settings.store.webRTCIPHandlingPolicy ?? "default");
 });
 Settings.addChangeListener("webRTCIPHandlingPolicy", () => {
-    for (const win of BrowserWindow.getAllWindows()) {
-        win.webContents.setWebRTCIPHandlingPolicy(Settings.store.webRTCIPHandlingPolicy ?? "default");
+    for (const contents of webContents.getAllWebContents()) {
+        contents.setWebRTCIPHandlingPolicy(Settings.store.webRTCIPHandlingPolicy ?? "default");
     }
 });

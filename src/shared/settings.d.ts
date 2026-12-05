@@ -7,6 +7,7 @@
 import type { Rectangle } from "electron";
 
 import type { AccountTabsMode } from "./accountTabs";
+import type { KeyBind } from "./utils/keybind";
 
 export interface Settings {
     discordBranch: "stable" | "canary" | "ptb";
@@ -28,13 +29,8 @@ export interface Settings {
     disableSmoothScroll: boolean;
     hardwareAcceleration: boolean;
     hardwareVideoAcceleration: boolean;
+    hardwareVideoEncoding: boolean;
     arRPC: boolean;
-    arRPCDisabled: boolean;
-    arRPCDebug: boolean;
-    arRPCProcessScanning: boolean;
-    arRPCWebSocketAutoReconnect: boolean;
-    arRPCWebSocketCustomHost?: string;
-    arRPCWebSocketCustomPort?: number;
     appBadge: boolean;
     badgeOnlyForMentions: boolean;
     enableTaskbarFlashing: boolean;
@@ -110,6 +106,10 @@ export interface Settings {
         onlySpeakers?: boolean;
         onlyDefaultSpeakers?: boolean;
     };
+
+    keyBinds?: KeyBind[];
+    /** Wayland only. Whether to register our actions with the GlobalShortcuts portal */
+    globalShortcutsPortal?: boolean;
 }
 
 export interface State {

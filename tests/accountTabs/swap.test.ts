@@ -8,7 +8,6 @@
 import { beforeEach, describe, expect, mock, test } from "bun:test";
 
 import type { AccountTabData } from "../../src/shared/accountTabs.ts";
-
 import { win } from "./domSetup.ts";
 
 /** In-memory stand-in for the main-process store. */
@@ -212,7 +211,10 @@ describe("switching accounts", () => {
         win.document.querySelectorAll<HTMLElement>(".tesktop-account-tab")[1].click();
         await Bun.sleep(20);
 
-        expect(updates.find(u => u.id === "a" && u.patch.route)?.patch.route).toEqual({ guildId: "55", channelId: "66" });
+        expect(updates.find(u => u.id === "a" && u.patch.route)?.patch.route).toEqual({
+            guildId: "55",
+            channelId: "66"
+        });
     });
 
     test("stages the target route so it can be restored after the reload", async () => {

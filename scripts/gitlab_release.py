@@ -177,7 +177,7 @@ def main():
     # must identify this exact binaries snapshot, not yesterday's `latest`.
     builds_sha = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=work, text=True).strip()
     raw = f"{BUILDS_WEB}/-/raw/{builds_sha}/"
-    links = [{"name": name, "url": raw + name, "direct_asset_url": raw + name, "link_type": "other"}
+    links = [{"name": name, "url": raw + name, "direct_asset_path": "/" + name, "link_type": "other"}
              for _, name in artifacts]
     notes = ""
     if notes_file := os.environ.get("RELEASE_NOTES_FILE"):

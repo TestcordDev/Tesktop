@@ -4,10 +4,11 @@
  * SPDX-License-Identifier: GPL-3.0-or-later
  */
 
-import { SettingsRouter } from "@equicord/types/webpack/common";
+import { NavigationRouter, SettingsRouter } from "@equicord/types/webpack/common";
 import { IpcCommands } from "shared/IpcEvents";
 
 import { openScreenSharePicker } from "./components/ScreenSharePicker";
+import { handleKeybind } from "./globalShortcuts/keybindHandler";
 import { getCallStartTime } from "./patches/tray";
 
 type IpcCommandHandler = (data: any) => any;
@@ -45,6 +46,8 @@ export function offIpcCommand(channel: string) {
 }
 
 /* Generic Handlers */
+
+onIpcCommand(IpcCommands.NAVIGATE, (path: string) => NavigationRouter.transitionTo(path));
 
 onIpcCommand(IpcCommands.NAVIGATE_SETTINGS, () => {
     SettingsRouter.openUserSettings("my_account_panel");
@@ -138,3 +141,5 @@ onIpcCommand(IpcCommands.QUERY_CALL_DURATION, () => {
 
     return `${mm}:${ss}`;
 });
+
+onIpcCommand(IpcCommands.KEYBINDS_TRIGGER, ({ action, pressed }) => handleKeybind(action, pressed));

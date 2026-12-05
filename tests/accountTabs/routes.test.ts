@@ -24,11 +24,14 @@ describe("routeToHash", () => {
 });
 
 describe("routeFromHash", () => {
-    test("guild channel", () => expect(routeFromHash("#/channels/111/222")).toEqual({ guildId: "111", channelId: "222" }));
+    test("guild channel", () =>
+        expect(routeFromHash("#/channels/111/222")).toEqual({ guildId: "111", channelId: "222" }));
     test("dm", () => expect(routeFromHash("#/channels/@me/222")).toEqual({ guildId: null, channelId: "222" }));
     test("home", () => expect(routeFromHash("#/channels/@me")).toEqual({ guildId: null, channelId: null }));
-    test("tolerates a missing hash prefix", () => expect(routeFromHash("/channels/@me/9")).toEqual({ guildId: null, channelId: "9" }));
-    test("tolerates a trailing slash", () => expect(routeFromHash("#/channels/111/222/")).toEqual({ guildId: "111", channelId: "222" }));
+    test("tolerates a missing hash prefix", () =>
+        expect(routeFromHash("/channels/@me/9")).toEqual({ guildId: null, channelId: "9" }));
+    test("tolerates a trailing slash", () =>
+        expect(routeFromHash("#/channels/111/222/")).toEqual({ guildId: "111", channelId: "222" }));
 
     test("falls back to home for anything it does not recognise", () => {
         // Settings, the friends page and future routes must not wipe a saved route.
@@ -61,9 +64,12 @@ describe("normalizeGuildId", () => {
 });
 
 describe("displayName", () => {
-    test("appends a legacy discriminator", () => expect(displayName({ username: "a", discriminator: "1234" })).toBe("a#1234"));
-    test("omits discriminator 0, the modern equivalent", () => expect(displayName({ username: "a", discriminator: "0" })).toBe("a"));
-    test("handles a logged out tab", () => expect(displayName({ username: null, discriminator: null })).toBe("Add account"));
+    test("appends a legacy discriminator", () =>
+        expect(displayName({ username: "a", discriminator: "1234" })).toBe("a#1234"));
+    test("omits discriminator 0, the modern equivalent", () =>
+        expect(displayName({ username: "a", discriminator: "0" })).toBe("a"));
+    test("handles a logged out tab", () =>
+        expect(displayName({ username: null, discriminator: null })).toBe("Add account"));
 });
 
 describe("avatars", () => {

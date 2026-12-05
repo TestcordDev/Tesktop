@@ -7,7 +7,6 @@ import { beforeEach, describe, expect, test } from "bun:test";
 
 import { mountAccountTabBar, routeLabel } from "../../src/renderer/accountTabs/tabBar.ts";
 import type { AccountTabData } from "../../src/shared/accountTabs.ts";
-
 import { win } from "./domSetup.ts";
 
 function tab(over: Partial<AccountTabData> = {}): AccountTabData {
@@ -51,7 +50,10 @@ async function mount(over: { showAvatars?: boolean; showRoute?: boolean } = {}) 
 describe("rendering", () => {
     test("one element per tab, labelled with the display name", async () => {
         const { bar, doc } = await mount();
-        bar.render([tab({ id: "a", username: "alice" }), tab({ id: "b", username: "bob", discriminator: "1234" })], "a");
+        bar.render(
+            [tab({ id: "a", username: "alice" }), tab({ id: "b", username: "bob", discriminator: "1234" })],
+            "a"
+        );
 
         const tabs = doc.querySelectorAll(".tesktop-account-tab");
         expect(tabs.length).toBe(2);
@@ -129,7 +131,9 @@ describe("avatars", () => {
     test("use the avatar hash when there is one", async () => {
         const { bar, doc } = await mount();
         bar.render([tab({ userId: "123", avatar: "abc" })], "123");
-        expect(doc.querySelector<HTMLImageElement>("img.tesktop-account-tab-avatar")!.src).toContain("/avatars/123/abc");
+        expect(doc.querySelector<HTMLImageElement>("img.tesktop-account-tab-avatar")!.src).toContain(
+            "/avatars/123/abc"
+        );
     });
 
     test("fall back to a Discord default", async () => {
@@ -166,8 +170,7 @@ describe("interactions", () => {
         const { bar, doc, events } = await mount();
         bar.render([tab({ id: "a" }), tab({ id: "b" })], "a");
 
-        doc
-            .querySelectorAll<HTMLElement>(".tesktop-account-tab")[1]
+        doc.querySelectorAll<HTMLElement>(".tesktop-account-tab")[1]
             .querySelector<HTMLElement>(".tesktop-account-tab-close")!
             .click();
 

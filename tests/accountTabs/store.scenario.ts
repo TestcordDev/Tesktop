@@ -140,7 +140,12 @@ test("scenario", async () => {
             store.removeAccountTab(c.id);
 
             const state = store.getAccountTabs();
-            out({ order: state.tabs.map(t => t.id), expected: [a.id, b.id], activeId: state.activeId, expectedActive: b.id });
+            out({
+                order: state.tabs.map(t => t.id),
+                expected: [a.id, b.id],
+                activeId: state.activeId,
+                expectedActive: b.id
+            });
             break;
         }
 

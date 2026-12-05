@@ -4,9 +4,10 @@
  * SPDX-License-Identifier: GPL-3.0-or-later
  */
 
-import { app } from "electron";
 import { existsSync, mkdirSync, rmSync, writeFileSync } from "fs";
 import { join } from "path";
+
+import { app } from "electron";
 import { stripIndent } from "shared/utils/text";
 
 import { IS_FLATPAK } from "./constants";
@@ -21,9 +22,16 @@ interface AutoStart {
 }
 
 function getEscapedCommandLine() {
-    const args = process.argv.map(escapeDesktopFileArgument);
+    // inside an AppImage, argv[0] is a temporary mount
+    // inside the Flatpak, we use a wrapper script `startequibop`
+    const exe = (app.isPackaged && process.env.APPIMAGE) || (IS_FLATPAK ? "startequibop" : process.execPath);
+    const args = process.argv
+        .slice(1) // skip the executable path
+        .filter(arg => arg !== "--start-minimized" && arg !== "-m" && !arg.startsWith("discord://"));
+
     if (Settings.store.autoStartMinimized) args.push("--start-minimized");
-    return args;
+
+    return [exe, ...args].map(escapeDesktopFileArgument);
 }
 
 function makeAutoStartLinuxDesktop(): AutoStart {

@@ -3,8 +3,12 @@ on:
     release:
         types:
             - published
+
+permissions: {}
+
 jobs:
     update:
+        if: github.repository == 'Equicord/Equibop'
         runs-on: ubuntu-latest
         steps:
             - name: Update public/version file in equicord.org repo

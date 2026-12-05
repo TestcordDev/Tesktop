@@ -10,10 +10,8 @@ export const DefaultEquibopSettings: Settings = {
     discordBranch: "stable",
     hardwareAcceleration: true,
     hardwareVideoAcceleration: false,
-    // Tesktop fix: ensure Windows always has native titlebar by default so minimize/close never disappear
-    // Upstream used `process.platform !== "win32"` (false on Windows -> frameless + Discord custom bar).
-    // That relied on Discord's custom bar rendering correctly, which "sometimes" fails leaving no controls.
-    // Force nativeTitleBar true on all platforms (especially Windows) as safe default; users can still opt-out via settings.
+    hardwareVideoEncoding: false,
+    // Keep window controls available when Discord's custom titlebar fails to render.
     nativeTitleBar: true,
     staticTitle: false,
     enableMenu: false,
@@ -30,10 +28,6 @@ export const DefaultEquibopSettings: Settings = {
     disableSmoothScroll: false,
     enableTaskbarFlashing: false,
     arRPC: false,
-    arRPCDisabled: false,
-    arRPCDebug: false,
-    arRPCProcessScanning: true,
-    arRPCWebSocketAutoReconnect: true,
     openLinksWithElectron: false,
     middleClickAutoscroll: false,
     autoStartMinimized: false,

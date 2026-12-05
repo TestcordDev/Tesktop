@@ -39,7 +39,10 @@ describe("readCurrentUser", () => {
     test("accepts a cache entry that is the user object itself", () => {
         win.localStorage.setItem("userId", "777");
         win.localStorage.setItem("token", "tok");
-        win.localStorage.setItem("__dcache777", JSON.stringify({ username: "bob", discriminator: "1234", avatar: null }));
+        win.localStorage.setItem(
+            "__dcache777",
+            JSON.stringify({ username: "bob", discriminator: "1234", avatar: null })
+        );
 
         expect(store.readCurrentUser()?.username).toBe("bob");
     });

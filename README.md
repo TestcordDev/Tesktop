@@ -1,146 +1,128 @@
-# Testktop [<img src="/static/icon.png" width="225" align="right" alt="Testktop">](https://github.com/x2b1/TestCord)
+# Tesktop [<img src="/static/icon.png" width="225" align="right" alt="Tesktop">](https://git.testcord.dev/testcord-devs/tesktop)
 
-[![Testcord](https://img.shields.io/badge/Testcord-grey?style=flat)](https://github.com/x2b1/TestCord)
-[![Tests](https://github.com/x2b1/TestCord/actions/workflows/test.yml/badge.svg?branch=main)](https://github.com/x2b1/TestCord/actions/workflows/test.yml)
+[![Testcord](https://img.shields.io/badge/Testcord-grey?style=flat)](https://git.testcord.dev/testcord-devs/testcord)
+[![Tests](https://git.testcord.dev/testcord-devs/tesktop/badges/main/pipeline.svg)](https://git.testcord.dev/testcord-devs/tesktop/-/pipelines)
 [![Discord](https://img.shields.io/discord/1173279886065029291.svg?color=768AD4&label=Discord&logo=discord&logoColor=white)](https://testcord.org/discord)
 
-Testktop is a fork of [Equibop](https://github.com/Equicord/Equibop) (fork of Vesktop) — now fused with [GoofCord](https://github.com/Milkshiift/GoofCord) for the ultimate Discord desktop.
+Tesktop is a fork of [Equibop](https://github.com/Equicord/Equibop) (a fork of Vesktop), with [GoofCord](https://github.com/Milkshiift/GoofCord)-inspired privacy and smoothness features.
 
-> **Tesktop v3.2.2** — One stable name. All features. Modern, smooth & private by default.
+> **Tesktop v3.3.6** — updated to Equibop 3.3.6 while retaining Testcord integration and account tabs.
 
-You can join our [discord server](https://testcord.org/discord) for commits, changes, chat or even support.<br></br>
+You can join our [Discord server](https://testcord.org/discord) for commits, changes, chat or support.
 
-**Why Tesktop? Unified & Innovative**
-- **Single stable identity:** everything is `Tesktop` / `tesktop` — no more equibop/testktop confusion
-- **GoofCord + Equibop combined:** all privacy, smoothness and QoL from both worlds
-- **Innovative Tabs:** modern browser-like tab strip (drag, close, badges) built-in — switch guilds/channels without new windows
-- **New Testcord Orange Logo:** fresh #CC5F00 TC branding with tab + privacy shield accents
+**Tesktop features**
 
-**Core (Equibop) features**
-- Testcord preinstalled (latest `tesktop.asar` from TestCord releases)
-- Lightweight & faster than official Discord (Electron 43, no bloat)
-- Linux Screenshare with sound & Wayland, PipeWire
-- Tray with voice detection badges (speaking / muted / deafened / idle / unread)
-- CLI toggles for mic/deafen/VAD, query commands (is-in-call, channel name, duration)
+- Testcord integration, with support for a custom client build
+- Account tabs with swap and parallel modes, remembered routes and unread badges
+- Testcord orange branding
+- Linux screenshare with sound, Wayland and PipeWire support
+- Tray customization with voice detection and notification badges
+- Global keybinds, including push to talk (see [Global Keybinds](#global-keybinds))
+- Built-in Discord RPC and game detection
+- CLI toggles for mic/deafen/VAD and call queries
+- Preconnect to Discord, dynamic icons and window state memory
 
-**GoofCord Privacy (now in Tesktop)**
-- **Firewall** — blocks `sentry`, `science`, `tracking`, `analytics`, `doubleclick` by default; toggleable + custom blocklist/allowlist (GoofCord default lists)
-- **Spoof Chrome & Windows** — real Chrome UA + Client Hints via debugger (helps VPN bypass, fingerprint resistance)
+**GoofCord-inspired Privacy**
+
+- **Firewall** — blocks `sentry`, `science`, `tracking`, `analytics`, `doubleclick`; toggleable with custom blocklists and allowlists
+- **Spoof Chrome & Windows** — Chrome user agent and Client Hints
 - **Proxy** — custom `proxyRules` / `proxyBypassRules` for Discord traffic
-- **Invidious embeds** — YouTube → privacy Invidious instance (auto-switch optional)
-- **Message Encryption** — GoofCord stegcloak-inspired (stub: Tesktop Secure Chat helper + future stegcloak-rs)
+- **Invidious embeds** — YouTube → privacy Invidious instance
 - **CSP relax & unstrict** for custom assets
+- **Message Encryption** — the Secure Chat helper is a stub, not full stegcloak encryption
 
-**GoofCord Smoothness (now in Tesktop)**
-- **DOM Optimizer** — defers heavy `removeChild` for `.activity/.gif/.avatar` → fewer jank frames
-- **Rendering Optimizations** — `contain: strict`, `will-change`, `content-visibility: auto` for scrollers & message wrappers
-- **Performance Flags** — `CanvasOopRasterization`, `enable-zero-copy`, `ignore-gpu-blocklist`, hardware-overlays
-- **Force Dedicated GPU / disable compositing / VA-API** toggles (Linux)
-- **YouTube adblocker** for embeds (GoofCord assets/adblocker.js-lite)
+**GoofCord-inspired Smoothness**
 
-**Extra included changes**
-
-- Tray Customization with voice detection and notification badges
-- Command-line flags to toggle microphone and deafen status (Linux)
-- Custom Arguments from [this PR](https://github.com/Equicord/Equicord/pull/46)
-- arRPC-bun with debug logging support https://github.com/Creationsss/arrpc-bun
-- Preconnect to Discord + dynamic icon + window state memory
-
-**Not fully Supported**:
-- Global Keybinds (Windows/macOS - use command-line flags on Linux instead)
-- Message Encryption full stegcloak requires `stegcloak-rs` + GoofCord native module (currently stub, will auto-upgrade)
+- **DOM Optimizer** — defers heavy `removeChild` for activity, GIF and avatar elements
+- **Rendering Optimizations** — containment and content visibility for scrollers and message wrappers
+- **Performance Flags** — `CanvasOopRasterization`, zero-copy and hardware overlays
+- **Force Dedicated GPU / disable compositing / VA-API** toggles on Linux
+- **YouTube adblocker** for embeds
 
 ## Tesktop Arguments
-> [!NOTE]
-> For the full list of supported flags and how to apply them, see the Tips & Tricks page!
 
-### Quick reference
+Run `testktop --help` for the full list.
 
-| Flag                            | Description                             |
-|---------------------------------|-----------------------------------------|
-| `--wayland` / `--ozone-platform=wayland` | Force native Wayland (auto enables WaylandWindowDecorations + VaapiVideoDecodeLinuxGL) |
-| `--ozone-platform=x11`          | Force XWayland                          |
-| `--no-sandbox`                  | Disable Chromium sandbox (use with caution, needed for root) |
-| `--force_high_performance_gpu`  | Prefer discrete GPU                     |
-| `--start-minimized`             | Launch minimized to tray                |
-| `--toggle-mic`                  | Toggle mic (bind to shortcuts)          |
-| `--toggle-deafen`               | Toggle deafen (bind to shortcuts)       |
-| `--toggle-vad`                  | Toggle Voice Activity Detection (Voice Activity <-> Push To Talk) |
+| Flag                                     | Description                                    |
+| ---------------------------------------- | ---------------------------------------------- |
+| `--wayland` / `--ozone-platform=wayland` | Force native Wayland                           |
+| `--ozone-platform=x11`                   | Force XWayland                                 |
+| `--no-sandbox`                           | Disable Chromium sandbox (use with caution)    |
+| `--force_high_performance_gpu`           | Prefer the discrete GPU                        |
+| `--start-minimized`                      | Launch minimized to tray                       |
+| `--toggle-mic`                           | Toggle microphone                              |
+| `--toggle-deafen`                        | Toggle deafen                                  |
+| `--toggle-vad`                           | Toggle Voice Activity Detection / Push To Talk |
 
 ### Persistent flags
 
-Add flags to `${XDG_CONFIG_HOME}/tesktop-flags.conf` — one per line, lines starting with `#` are comments.
-
-```bash
---wayland
-```
-> Forces the application to use the **Ozone Wayland** platform. Automatically enables `WaylandWindowDecorations` + `VaapiVideoDecodeLinuxGL`.
-
-```bash
---no-sandbox
-```
-> Disables the Chromium sandbox. Commonly used when the application is executed as root.
-
-```bash
---force_high_performance_gpu
-```
-> Instructs the engine to prioritize the discrete (high-performance) GPU.
+Add flags to `${XDG_CONFIG_HOME}/tesktop-flags.conf` — one per line. Empty lines and lines starting with `#` are ignored.
 
 ### Development and Build Arguments
 
-```bash
---dev
-```
-> Enables development mode. Disables code minification, sets `IS_DEV` to `true`.
-
-```bash
---watch
-```
-> Starts a persistent build context that monitors file changes and triggers automatic rebuilds.
-
-**Rules for `tesktop-flags.conf`:**
-- Empty lines are ignored
-- Lines starting with `#` are treated as comments
-- Valid entries are appended to the execution command
+- `--dev` enables development mode, disables minification and sets `IS_DEV` to `true`.
+- `--watch` rebuilds when source files change.
 
 ## Installing
-Check the [Releases](https://github.com/x2b1/Testktop/releases) page
+
+Download installers from [GitLab Releases](https://git.testcord.dev/testcord-devs/tesktop/-/releases).
+
+## Global Keybinds
+
+Configure them in Tesktop settings, or from Discord's Keybinds and Voice & Video settings.
+
+- **Windows, Linux (X11)**: Bind keys or mouse buttons in the Tesktop keybind settings.
+- **macOS**: The same, but Tesktop needs the Accessibility permission.
+- **Linux (Wayland)**: Enable global shortcuts in the Tesktop keybind settings and assign them in your system settings. This requires a desktop supporting the GlobalShortcuts portal, such as GNOME or KDE.
+
+You can also trigger actions from other programs, for example your compositor's keybinds:
+
+```sh
+testktop --run-shortcut toggleMute
+# Append :down or :up to only press or release, e.g. for push to talk
+testktop --run-shortcut pushToTalk:down
+testktop --run-shortcut pushToTalk:up
+```
+
+For lower latency, send the same commands as lines to the socket at `$XDG_RUNTIME_DIR/testktop.sock`:
+
+```sh
+echo "run-shortcut pushToTalk:down" | socat - UNIX-CONNECT:$XDG_RUNTIME_DIR/testktop.sock
+```
 
 ## Building from Source
 
-You need to have the following dependencies installed:
-- [Git](https://git-scm.com/downloads)
-- [Bun](https://bun.sh)
-
-Packaging will create builds in the dist/ folder
+Install [Git](https://git-scm.com/downloads) and [Bun](https://bun.sh).
 
 ```sh
-git clone https://github.com/x2b1/Testktop
-cd Testktop
+git clone https://git.testcord.dev/testcord-devs/tesktop.git
+cd tesktop
+bun install --frozen-lockfile
 
-# Install Dependencies
-bun install
+# Run every check and unit test
+bun run test
 
-# Either run it without packaging
+# Development build without launching a client
+bun run build --dev
+
+# Run without packaging
 bun start
 
-# Or package (will build packages for your OS)
-bun package
+# Package for the current OS (production build)
+bun package --publish never
 
-# Or only build the Linux Pacman package
-bun package --linux pacman
-
-# Or package to a directory only
-bun package:dir
+# Package to a directory only
+bun package:dir --publish never
 ```
+
+Packaging creates builds in `dist/`.
 
 ## Building LibVesktop from Source
 
-This is a small C++ helper library Tesktop uses on Linux to emit D-Bus events. By default, prebuilt binaries for x64 and arm64 are used.
+This C++ helper supports native Linux desktop integration. By default, prebuilt binaries for x64 and arm64 are used.
 
-If you want to build it from source:
 1. Install build dependencies:
     - Debian/Ubuntu: `apt install build-essential python3 curl pkg-config libglib2.0-dev`
     - Fedora: `dnf install @c-development @development-tools python3 curl pkgconf-pkg-config glib2-devel`
-2. Run `bun buildLibVesktop`
-3. From now on, building Testktop will use your own build
+2. Run `bun buildLibVesktop`.
+3. Subsequent builds use your local library.

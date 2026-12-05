@@ -7,16 +7,11 @@
 import { type Session, session, systemPreferences } from "electron";
 
 import { AppEvents } from "./events";
+import { isDiscordUrl } from "./utils/isDiscordUrl";
 
-/**
- * macOS gates mic and camera access behind a system prompt. Electron's own prompt
- * is not shown, so we have to ask for the access ourselves.
- *
- * Applied to the default session and to every account tab partition.
- */
+// Electron grants every permission by default. Restrict the default session and
+// every account tab partition to Discord, including macOS mic/camera prompts.
 export function registerMediaPermissionsHandler() {
-    if (process.platform !== "darwin") return;
-
     const onNewAccountSession = (ses: Session) => installPermissionHandler(ses);
     AppEvents.on("newAccountSession", onNewAccountSession);
 
@@ -24,10 +19,18 @@ export function registerMediaPermissionsHandler() {
 }
 
 function installPermissionHandler(ses: Session) {
-    ses.setPermissionRequestHandler(async (_webContents, permission, callback, details) => {
+    // webContents is null for some checks (e.g. notifications and cross-origin subframes), so go by origin
+    ses.setPermissionCheckHandler((_webContents, _permission, requestingOrigin, details) =>
+        isDiscordUrl(details.embeddingOrigin ?? requestingOrigin)
+    );
+
+    ses.setPermissionRequestHandler(async (webContents, _permission, callback, details) => {
+        // check the top level url so that frames embedded by Discord (e.g. YouTube) keep working
+        if (!isDiscordUrl(webContents.getURL())) return callback(false);
+
         let granted = true;
 
-        if ("mediaTypes" in details) {
+        if (process.platform === "darwin" && "mediaTypes" in details) {
             if (details.mediaTypes?.includes("audio")) {
                 granted &&= await systemPreferences.askForMediaAccess("microphone");
             }
