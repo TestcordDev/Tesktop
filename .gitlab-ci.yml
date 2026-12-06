@@ -37,11 +37,12 @@ release_installers:
     stage: release
     rules:
         - if: $CI_COMMIT_TAG =~ /^v/
+        - if: $TESTCORD_PACKAGE_CHECK == "1"
     variables:
         RELEASE_SOURCE_DIR: dist/release
         RELEASE_BRANCH_PREFIX: "tesktop-"
     before_script:
-        - apt-get update && apt-get install -y --no-install-recommends libglib2.0-dev python3 git rpm wine
+        - apt-get update && apt-get install -y --no-install-recommends libglib2.0-dev python3 git rpm wine xz-utils
         - bun install --frozen-lockfile
     script:
         - bun run build
@@ -55,4 +56,6 @@ release_installers:
               [ -e "$f" ] && cp "$f" dist/release/
             done
             (cd dist/release && sha256sum * > SHA256SUMS)
-            python3 scripts/gitlab_release.py
+            if [ "${TESTCORD_PACKAGE_CHECK:-0}" != "1" ]; then
+              python3 scripts/gitlab_release.py
+            fi
