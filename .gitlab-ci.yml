@@ -42,7 +42,7 @@ release_installers:
         RELEASE_SOURCE_DIR: dist/release
         RELEASE_BRANCH_PREFIX: "tesktop-"
     before_script:
-        - apt-get update && apt-get install -y --no-install-recommends libglib2.0-dev python3 git rpm wine xz-utils
+        - apt-get update && apt-get install -y --no-install-recommends libglib2.0-dev python3 git rpm wine xz-utils binutils
         - bun install --frozen-lockfile
     script:
         - bun run build
