@@ -42,13 +42,14 @@ release_installers:
         RELEASE_SOURCE_DIR: dist/release
         RELEASE_BRANCH_PREFIX: "tesktop-"
     before_script:
-        - apt-get update && apt-get install -y --no-install-recommends libglib2.0-dev python3 git rpm wine xz-utils binutils
+        - dpkg --add-architecture i386
+        - apt-get update && apt-get install -y --no-install-recommends libglib2.0-dev python3 git rpm wine wine32:i386 xz-utils binutils xvfb xauth
         - bun install --frozen-lockfile
     script:
         - bun run build
         - bun x electron-builder --linux --publish never -c.directories.output=dist/linux-release
         - ELECTRON_PLATFORM=win32 bun run build
-        - bun x electron-builder --win --publish never -c.directories.output=dist/windows-release
+        - WINEPREFIX="$CI_PROJECT_DIR/dist/wine-prefix" WINEDEBUG=-all xvfb-run -a bun x electron-builder --win --publish never -c.directories.output=dist/windows-release
         - |
             set -eu
             mkdir -p dist/release
