@@ -41,6 +41,9 @@ release_installers:
     variables:
         RELEASE_SOURCE_DIR: dist/release
         RELEASE_BRANCH_PREFIX: "tesktop-"
+        # The Cloudflare front rejects Git pushes over 100 MB with HTTP 413.
+        # Runner traffic to the internal GitLab endpoint bypasses that limit.
+        BUILDS_PUSH_REPO: "http://172.19.0.1/testcord-devs/testcord-builds.git"
     before_script:
         - dpkg --add-architecture i386
         - apt-get update && apt-get install -y --no-install-recommends libglib2.0-dev python3 git rpm wine wine32:i386 xz-utils binutils xvfb xauth

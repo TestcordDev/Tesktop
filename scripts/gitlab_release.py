@@ -12,6 +12,7 @@ Env:
   RELEASE_BRANCH_PREFIX   prefix for the builds branch ("" or e.g. "testaller-")
   RELEASE_NOTES_FILE      optional markdown file prepended to release description
   BUILDS_REPO             builds repository URL
+  BUILDS_PUSH_REPO        internal builds repository URL for git push (defaults to BUILDS_REPO)
   TESTCORD_RELEASE_TOKEN  optional PAT; falls back to CI_JOB_TOKEN
 """
 import json
@@ -37,6 +38,7 @@ TAG = COMMIT_TAG or ("latest" if IS_MAIN else REF_NAME)
 PREFIX = os.environ.get("RELEASE_BRANCH_PREFIX", "")
 BRANCH = PREFIX + TAG
 BUILDS = os.environ.get("BUILDS_REPO", "https://git.testcord.dev/testcord-devs/testcord-builds.git")
+BUILDS_PUSH = os.environ.get("BUILDS_PUSH_REPO", BUILDS)
 BUILDS_WEB = BUILDS[:-4] if BUILDS.endswith(".git") else BUILDS
 PAT = os.environ.get("TESTCORD_RELEASE_TOKEN")
 JOB = os.environ.get("CI_JOB_TOKEN", "")
@@ -132,7 +134,7 @@ def main():
         shutil.rmtree(work)
     user = "oauth2" if PAT else "gitlab-ci-token"
     secret = PAT or JOB
-    auth_url = re.sub(r"^(https?://)", rf"\1{user}:{secret}@", BUILDS, count=1)
+    auth_url = re.sub(r"^(https?://)", rf"\1{user}:{secret}@", BUILDS_PUSH, count=1)
     # No clone: each release/branch build is a fresh orphan branch, so pulling
     # the whole builds history just adds a large, flaky download before push.
     work.mkdir()
