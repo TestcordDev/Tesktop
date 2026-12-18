@@ -15,6 +15,7 @@ Env:
   BUILDS_PUSH_REPO        internal builds repository URL for git push (defaults to BUILDS_REPO)
   TESTCORD_RELEASE_TOKEN  optional PAT; falls back to CI_JOB_TOKEN
 """
+import base64
 import json
 import os
 import pathlib
@@ -24,6 +25,7 @@ import subprocess
 import sys
 import time
 import urllib.error
+import urllib.parse
 import urllib.request
 
 API = os.environ["CI_API_V4_URL"]
@@ -134,11 +136,17 @@ def main():
         shutil.rmtree(work)
     user = "oauth2" if PAT else "gitlab-ci-token"
     secret = PAT or JOB
-    auth_url = re.sub(r"^(https?://)", rf"\1{user}:{secret}@", BUILDS_PUSH, count=1)
-    # No clone: each release/branch build is a fresh orphan branch, so pulling
-    # the whole builds history just adds a large, flaky download before push.
     work.mkdir()
     git("init", cwd=work)
+    if BUILDS_PUSH != BUILDS:
+        # Internal HTTP redirects to the public host, dropping credentials and
+        # re-entering Cloudflare's request-size limit. Keep the original Host.
+        git("config", "--add", "http.extraHeader", f"Host: {urllib.parse.urlsplit(BUILDS).netloc}", cwd=work)
+        auth = base64.b64encode(f"{user}:{secret}".encode()).decode()
+        git("config", "--add", "http.extraHeader", f"Authorization: Basic {auth}", cwd=work)
+        auth_url = BUILDS_PUSH
+    else:
+        auth_url = re.sub(r"^(https?://)", rf"\1{user}:{secret}@", BUILDS, count=1)
     git("remote", "add", "origin", auth_url, cwd=work)
     git("config", "user.name", "testcord-ci", cwd=work)
     git("config", "user.email", "ci@testcord.dev", cwd=work)
