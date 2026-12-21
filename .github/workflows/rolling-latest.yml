@@ -67,7 +67,7 @@ jobs:
                       dist/*.exe
                       dist/*.zip
                       dist/*.blockmap
-                      dist/latest.yml
+                      dist/latest*.yml
 
     release:
         needs: build
@@ -84,6 +84,10 @@ jobs:
 
             - name: List assets
               run: ls -lh release-assets/
+
+            - name: Checksum release assets
+              working-directory: release-assets
+              run: sha256sum * > SHA256SUMS
 
             - name: Publish to latest release
               run: |

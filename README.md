@@ -6,7 +6,7 @@
 
 Tesktop is a fork of [Equibop](https://github.com/Equicord/Equibop) (a fork of Vesktop), with [GoofCord](https://github.com/Milkshiift/GoofCord)-inspired privacy and smoothness features.
 
-> **Tesktop v3.3.7** — based on Equibop 3.3.6 with the latest upstream dev merge, retaining Testcord integration and account tabs.
+> **Tesktop v3.3.8** — keeps the TestCord updater's selected branch across launches, based on Equibop 3.3.6 with the latest upstream dev merge, retaining Testcord integration and account tabs.
 
 You can join our [Discord server](https://testcord.org/discord) for commits, changes, chat or support.
 

@@ -1,7 +1,7 @@
 {
     "name": "testktop",
     "desktopName": "Tesktop",
-    "version": "3.3.7",
+    "version": "3.3.8",
     "private": true,
     "description": "Testktop is a custom Discord desktop app",
     "keywords": [],

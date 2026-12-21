@@ -665,24 +665,7 @@ export async function createWindows() {
         await ensureVencordFiles();
         runVencordMain();
 
-        // Force update Testcord to newest version in background on every launch (user request)
-        // Don't block window creation — download latest equibop/tesktop.asar async.
-        // Skipped when a custom Testcord directory is set: it belongs to the user.
-        if (!State.store.testcordDir) {
-            import("./utils/vencordLoader")
-                .then(m =>
-                    m
-                        .downloadVencordAsar()
-                        .then(() => console.log("[Tesktop] Force-updated Testcord to latest"))
-                        .catch(e =>
-                            console.warn(
-                                "[Tesktop] Background Testcord update failed (will retry next launch):",
-                                (e as Error).message
-                            )
-                        )
-                )
-                .catch(() => {});
-        }
+        // TestCord's updater owns updates after the initial download so its selected branch survives relaunches.
 
         addSplashLog();
         mainWin = createMainWindow();
