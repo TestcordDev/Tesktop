@@ -22,7 +22,8 @@ export function initDomOptimizer() {
         }
     } catch {}
 
-    const delayedClasses = ["activity", "gif", "avatar", "imagePlaceholder", "hoverBar"];
+    // Discord pools GIF videos and can reuse them immediately after removeChild returns.
+    const delayedClasses = ["activity", "avatar", "imagePlaceholder", "hoverBar"];
     const orig = Element.prototype.removeChild;
     Element.prototype.removeChild = function (this: Element, ...args: [child: Node]) {
         const el = args[0] as unknown as Element;

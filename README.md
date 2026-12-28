@@ -6,7 +6,7 @@
 
 Tesktop is a fork of [Equibop](https://github.com/Equicord/Equibop) (a fork of Vesktop), with [GoofCord](https://github.com/Milkshiift/GoofCord)-inspired privacy and smoothness features.
 
-> **Tesktop v3.3.8** — keeps the TestCord updater's selected branch across launches, based on Equibop 3.3.6 with the latest upstream dev merge, retaining Testcord integration and account tabs.
+> **Tesktop v3.3.9** — fixes disappearing GIF previews when Discord reuses tiles in the picker. Keeps TestCord branch selection and account tabs.
 
 You can join our [Discord server](https://testcord.org/discord) for commits, changes, chat or support.
 
@@ -33,7 +33,7 @@ You can join our [Discord server](https://testcord.org/discord) for commits, cha
 
 **GoofCord-inspired Smoothness**
 
-- **DOM Optimizer** — defers heavy `removeChild` for activity, GIF and avatar elements
+- **DOM Optimizer** — defers removal of activity and avatar elements, but removes GIF previews immediately so the picker can reuse them
 - **Rendering Optimizations** — containment and content visibility for scrollers and message wrappers
 - **Performance Flags** — `CanvasOopRasterization`, zero-copy and hardware overlays
 - **Force Dedicated GPU / disable compositing / VA-API** toggles on Linux
