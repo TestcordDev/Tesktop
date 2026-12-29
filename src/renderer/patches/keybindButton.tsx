@@ -5,6 +5,7 @@
  */
 
 import { Button, ErrorBoundary } from "@equicord/types/components";
+import { keybindStatus } from "renderer/globalShortcuts/keybindStatus";
 import { openKeybindsModal } from "renderer/globalShortcuts/ShortcutSettings";
 
 import { addPatch } from "./shared";
@@ -45,6 +46,8 @@ addPatch({
             ]
         }
     ],
+
+    hasPushToTalkBind: () => !!keybindStatus.value?.hasPushToTalkBind,
 
     renderKeybindsButton: ErrorBoundary.wrap(
         () => <Button onClick={() => openKeybindsModal()}>Configure Global Keybinds</Button>,

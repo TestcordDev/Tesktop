@@ -6,7 +6,7 @@
 
 Tesktop is a fork of [Equibop](https://github.com/Equicord/Equibop) (a fork of Vesktop), with [GoofCord](https://github.com/Milkshiift/GoofCord)-inspired privacy and smoothness features.
 
-> **Tesktop v3.3.9** — fixes disappearing GIF previews when Discord reuses tiles in the picker. Keeps TestCord branch selection and account tabs.
+> **Tesktop v3.3.10** — restores push-to-talk status so newer TestCord builds can finish READY without resetting the connection. Keeps the GIF picker fix, TestCord branch selection and account tabs.
 
 You can join our [Discord server](https://testcord.org/discord) for commits, changes, chat or support.
 
