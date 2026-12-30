@@ -79,6 +79,30 @@ g.prompt = () => null;
 g.confirm = () => true;
 g.fetch = async () => ({ ok: false, status: 401 });
 
+// Each initSwapMode() attaches a route watcher (hashchange listener + interval) to
+// the window. A real reload discards those; tests share one window, so left-over
+// watchers from earlier tests would fire on the next test's reset and overwrite
+// its seeded state. Track and remove them between tests.
+const routeWatchers: any[] = [];
+const routeIntervals: any[] = [];
+const w = win as any;
+const addEventListener = w.addEventListener.bind(w);
+w.addEventListener = (type: string, listener: any, options?: any) => {
+    if (type === "hashchange") routeWatchers.push(listener);
+    return addEventListener(type, listener, options);
+};
+const setInterval = w.setInterval.bind(w);
+w.setInterval = (handler: any, timeout?: number, ...args: any[]) => {
+    const id = setInterval(handler, timeout, ...args);
+    routeIntervals.push(id);
+    return id;
+};
+
+function removeRouteWatchers() {
+    for (const listener of routeWatchers.splice(0)) w.removeEventListener("hashchange", listener);
+    for (const id of routeIntervals.splice(0)) w.clearInterval(id);
+}
+
 mock.module("../../src/renderer/logger.ts", () => ({
     VesktopLogger: { log: () => {}, error: () => {}, warn: () => {}, info: () => {} }
 }));
@@ -109,6 +133,15 @@ let counter = 0;
 async function freshSwap() {
     counter++;
     return await import(`../../src/renderer/accountTabs/swap.ts?v=${counter}`);
+}
+
+/** The switch flow is a chain of async store calls; poll for the outcome rather than guessing a delay. */
+async function waitFor(predicate: () => unknown, description = "condition", timeout = 2000) {
+    const deadline = Date.now() + timeout;
+    while (!predicate()) {
+        if (Date.now() > deadline) throw new Error(`Timed out waiting for ${description}`);
+        await Bun.sleep(1);
+    }
 }
 
 function seed(tabs: Array<Partial<AccountTabData>>, activeId: string | null = null) {
@@ -142,6 +175,7 @@ function loggedInAs(userId: string, token = `tok${userId}`) {
 }
 
 beforeEach(() => {
+    removeRouteWatchers();
     settings = { accountTabsRememberRoute: true, accountTabsConfirmClose: false, accountTabsShowAvatars: true };
     win.localStorage.clear();
     win.sessionStorage.clear();
@@ -192,7 +226,7 @@ describe("switching accounts", () => {
         await swap.initSwapMode();
 
         win.document.querySelectorAll<HTMLElement>(".tesktop-account-tab")[1].click();
-        await Bun.sleep(20);
+        await waitFor(() => reloads === 1, "the account switch to reload");
 
         expect(win.localStorage.getItem("token")).toBe("tokB");
         expect(win.localStorage.getItem("userId")).toBe("2");
@@ -209,7 +243,7 @@ describe("switching accounts", () => {
         await swap.initSwapMode();
 
         win.document.querySelectorAll<HTMLElement>(".tesktop-account-tab")[1].click();
-        await Bun.sleep(20);
+        await waitFor(() => reloads === 1, "the current route to be saved and the switch to reload");
 
         expect(updates.find(u => u.id === "a" && u.patch.route)?.patch.route).toEqual({
             guildId: "55",
@@ -225,7 +259,7 @@ describe("switching accounts", () => {
         await swap.initSwapMode();
 
         win.document.querySelectorAll<HTMLElement>(".tesktop-account-tab")[1].click();
-        await Bun.sleep(20);
+        await waitFor(() => reloads === 1, "the switch to reload with the target route staged");
 
         expect(win.sessionStorage.getItem("tesktop-account-tabs-pending-route")).toBe("#/channels/20/21");
     });
@@ -244,7 +278,7 @@ describe("switching accounts", () => {
         await swap.initSwapMode();
 
         win.document.querySelectorAll<HTMLElement>(".tesktop-account-tab")[1].click();
-        await Bun.sleep(20);
+        await waitFor(() => reloads === 1, "the switch to reload");
 
         expect(win.sessionStorage.getItem("tesktop-account-tabs-pending-route")).toBeNull();
         expect(win.localStorage.getItem("token")).toBeNull();
@@ -259,7 +293,7 @@ describe("switching accounts", () => {
         await swap.initSwapMode();
 
         win.document.querySelectorAll<HTMLElement>(".tesktop-account-tab")[1].click();
-        await Bun.sleep(20);
+        await waitFor(() => reloads === 1, "the switch to reload");
 
         expect(win.sessionStorage.getItem("tesktop-account-tabs-pending-route")).toBeNull();
     });
@@ -351,7 +385,10 @@ describe("route memory", () => {
 
         win.location.hash = "#/channels/31/32";
         win.dispatchEvent(new win.Event("hashchange"));
-        await Bun.sleep(20);
+        await waitFor(
+            () => updates.find(u => u.patch.route)?.patch.route?.channelId === "32",
+            "the route to be recorded"
+        );
 
         expect(updates.find(u => u.patch.route)?.patch.route).toEqual({ guildId: "31", channelId: "32" });
     });
@@ -384,7 +421,7 @@ describe("adding accounts", () => {
         await swap.initSwapMode();
 
         win.document.querySelector<HTMLElement>(".tesktop-account-tabs-button")!.click();
-        await Bun.sleep(20);
+        await waitFor(() => reloads === 1, "adding the first tab to reload");
 
         expect(created).toHaveLength(1);
         expect(serverTabs).toHaveLength(1);
@@ -402,7 +439,7 @@ describe("adding accounts", () => {
         expect(serverTabs).toHaveLength(1);
 
         win.document.querySelector<HTMLElement>(".tesktop-account-tabs-button")!.click();
-        await Bun.sleep(20);
+        await waitFor(() => reloads === 1, "adding the second tab to reload");
 
         expect(serverTabs).toHaveLength(2);
         expect(serverActive).toBe(serverTabs[1].id);
@@ -424,7 +461,7 @@ describe("adding accounts", () => {
         await swap.initSwapMode();
 
         win.document.querySelectorAll<HTMLElement>(".tesktop-account-tabs-button")[1].click();
-        await Bun.sleep(30);
+        await waitFor(() => reloads === 1, "the new token account to switch in");
 
         expect(serverTabs).toHaveLength(1);
         expect(serverTabs[0].userId).toBe("888");
@@ -468,7 +505,7 @@ describe("closing tabs", () => {
             .querySelectorAll<HTMLElement>(".tesktop-account-tab")[1]
             .querySelector<HTMLElement>(".tesktop-account-tab-close")!
             .click();
-        await Bun.sleep(20);
+        await waitFor(() => serverTabs.length === 1, "the background tab to be removed");
 
         expect(serverTabs.map(t => t.id)).toEqual(["a"]);
         expect(serverActive).toBe("a");
@@ -488,13 +525,12 @@ describe("closing tabs", () => {
             .querySelector<HTMLElement>(".tesktop-account-tab.active")!
             .querySelector<HTMLElement>(".tesktop-account-tab-close")!
             .click();
-        await Bun.sleep(20);
+        await waitFor(() => reloads === 1, "closing the active tab to hand over and reload");
 
         // A real reload re-runs initSwapMode, which is what clears the switch guard.
         const afterReload = await freshSwap();
         win.document.body.textContent = "";
         await afterReload.initSwapMode();
-        await Bun.sleep(20);
 
         expect(serverTabs.map(t => t.id)).toEqual(["a"]);
         expect(serverActive).toBe("a");
@@ -519,7 +555,7 @@ describe("closing tabs", () => {
             .querySelectorAll<HTMLElement>(".tesktop-account-tab")[1]
             .querySelector<HTMLElement>(".tesktop-account-tab-close")!
             .click();
-        await Bun.sleep(20);
+        await waitFor(() => asked === 1, "the close confirmation to be shown");
 
         expect(asked).toBe(1);
         expect(serverTabs).toHaveLength(2);
